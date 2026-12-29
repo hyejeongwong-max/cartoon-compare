@@ -343,7 +343,7 @@ details .dbody{margin-top:9px;font-size:11.5px;color:#5a5a70;line-height:1.75}
         </div>
       </div>
       <div class="chan b">
-        <div class="chan-head"><span class="ab">B</span><span class="who">通义万相</span><span class="bh">阿里云百炼</span></div>
+        <div class="chan-head"><span class="ab">B</span><span class="who">通义千问 · 万相</span><span class="bh">阿里云百炼</span></div>
         <div class="field">
           <label class="lbl">API Key</label>
           <input type="password" id="key-ds" placeholder="粘贴 DASHSCOPE_API_KEY" autocomplete="off">
@@ -351,8 +351,10 @@ details .dbody{margin-top:9px;font-size:11.5px;color:#5a5a70;line-height:1.75}
         <div class="field" style="margin:0">
           <label class="lbl">模型</label>
           <select id="model-b">
-            <option value="wan2.7-image|0.20">万相 2.7 · ¥0.20/张 · 免费 50 张</option>
-            <option value="wan2.7-image-pro|0.20">万相 2.7 Pro · ¥0.20/张</option>
+            <option value="qwen-image-3.0|0.18">千问 3.0 · ¥0.18/张 · 已验证可用</option>
+            <option value="qwen-image-3.0-pro|0.25">千问 3.0 Pro · ¥0.25/张（1K 档）</option>
+            <option value="qwen-image-2.1-turbo|0.10">千问 2.1 Turbo · ¥0.10/张 · 最便宜</option>
+            <option value="wan2.7-image|0.20">万相 2.7 · ¥0.20/张 · 需先开通</option>
           </select>
         </div>
       </div>
@@ -397,7 +399,7 @@ details .dbody{margin-top:9px;font-size:11.5px;color:#5a5a70;line-height:1.75}
     </div>
 
     <div class="field">
-      <label class="lbl">负向提示词 <span style="color:#a9a7bd">（两侧模型都没有这个字段，此栏仅存档、不会发送）</span></label>
+      <label class="lbl">负向提示词 <span style="color:#a9a7bd">（千问系列会真实作为 negative_prompt 发送；万相 2.7 无此字段，不发送）</span></label>
       <textarea id="neg" style="min-height:48px" placeholder="lowres, blurry, extra fingers, deformed hands, watermark, text, photorealistic, 3d render"></textarea>
     </div>
 
@@ -532,7 +534,10 @@ const MODEL_NAMES = {
   'doubao-seedream-5-5-261028':'Seedream 5.5',
   'doubao-seedream-5-0-flash':'Seedream 5.0 Flash',
   'wan2.7-image':'万相 2.7',
-  'wan2.7-image-pro':'万相 2.7 Pro'
+  'wan2.7-image-pro':'万相 2.7 Pro',
+  'qwen-image-3.0':'千问 3.0',
+  'qwen-image-3.0-pro':'千问 3.0 Pro',
+  'qwen-image-2.1-turbo':'千问 2.1 Turbo'
 };
 const shortName = id => MODEL_NAMES[id] || id;
 
@@ -715,6 +720,7 @@ async function callArk(prompt) {
 async function callWan(prompt) {
   const m = pickModel(els.modelB);
   const headers = {'Content-Type':'application/json', 'Authorization':'Bearer ' + state.dsKey};
+  const isQwen = m.id.indexOf('qwen-image') === 0;
 
   const content = [];
   if (state.ref.dataUrl) content.push({image: state.ref.dataUrl});
@@ -723,14 +729,28 @@ async function callWan(prompt) {
   const body = {
     model: m.id,
     input:{messages:[{role:'user', content}]},
-    parameters:{size:'2K', n:1}
+    parameters: isQwen ? {size:'2048*2048', n:1} : {size:'2K', n:1}
   };
-  if (!state.flags.nowatermark) body.parameters.watermark = false;
+
+  if (isQwen) {
+    // prompt_extend 必须关掉，否则千问会自行扩写提示词，两边就不是同一段话了
+    body.parameters.prompt_extend = false;
+    body.parameters.watermark = !state.flags.nowatermark;
+    const neg = (els.neg.value || '').trim();
+    if (neg) body.parameters.negative_prompt = neg;
+  } else if (!state.flags.nowatermark) {
+    body.parameters.watermark = false;
+  }
 
   let r = await relay(WAN_EP, {headers, body});
-  if (r.status >= 400 && !state.flags.nowatermark) {
-    delete body.parameters.watermark;
-    r = await relay(WAN_EP, {headers, body});
+  if (r.status >= 400) {
+    if (isQwen && 'negative_prompt' in body.parameters) {
+      delete body.parameters.negative_prompt;
+      r = await relay(WAN_EP, {headers, body});
+    } else if (!isQwen && !state.flags.nowatermark) {
+      delete body.parameters.watermark;
+      r = await relay(WAN_EP, {headers, body});
+    }
   }
   if (r.status >= 400) throw new Error(upstreamError(r.data, r.text));
 
