@@ -328,33 +328,56 @@ details .dbody{margin-top:9px;font-size:11.5px;color:#5a5a70;line-height:1.75}
 
     <div class="channels">
       <div class="chan a">
-        <div class="chan-head"><span class="ab">A</span><span class="who">豆包 Seedream</span><span class="bh">火山方舟</span></div>
+        <div class="chan-head"><span class="ab">A</span><span class="who">通道 A</span><span class="bh">火山方舟</span></div>
         <div class="field">
           <label class="lbl">API Key</label>
           <input type="password" id="key-ark" placeholder="粘贴 ARK_API_KEY" autocomplete="off">
         </div>
         <div class="field" style="margin:0">
-          <label class="lbl">模型</label>
-          <select id="model-a">
-            <option value="doubao-seedream-5-5-261028|0.23">Seedream 5.5 · ¥0.23/张 · 当前旗舰</option>
-            <option value="doubao-seedream-5-0-flash|0.12">Seedream 5.0 Flash · ¥0.12/张</option>
-            <option value="doubao-seedream-4-5-251128|0.25">Seedream 4.5 · 方舟已下线 · 勿选</option>
-          </select>
+          <label class="lbl">模型 ID <span style="color:#a9a7bd">（随便填，预设只是提示）</span></label>
+          <input type="text" id="model-a" list="preset-a" placeholder="doubao-seedream-5-5-261028" autocomplete="off">
+          <datalist id="preset-a">
+            <option value="doubao-seedream-5-5-261028">Seedream 5.5 · ¥0.23</option>
+            <option value="doubao-seedream-5-0-flash">Seedream 5.0 Flash · ¥0.12</option>
+            <option value="doubao-seedream-5-0-pro-260628">Seedream 5.0 Pro · ¥0.30</option>
+            <option value="doubao-seedream-4-0-250828">Seedream 4.0 · ¥0.20</option>
+            <option value="doubao-seedream-4-5-251128">Seedream 4.5 · 已下线</option>
+          </datalist>
+        </div>
+        <div class="field" style="margin:8px 0 0">
+          <label class="lbl">单价（元/张）</label>
+          <input type="text" id="price-a" inputmode="decimal" placeholder="0.23" autocomplete="off">
         </div>
       </div>
       <div class="chan b">
-        <div class="chan-head"><span class="ab">B</span><span class="who">通义千问 · 万相</span><span class="bh">阿里云百炼</span></div>
+        <div class="chan-head"><span class="ab">B</span><span class="who">通道 B</span><span class="bh">阿里云百炼</span></div>
         <div class="field">
           <label class="lbl">API Key</label>
           <input type="password" id="key-ds" placeholder="粘贴 DASHSCOPE_API_KEY" autocomplete="off">
         </div>
         <div class="field" style="margin:0">
-          <label class="lbl">模型</label>
-          <select id="model-b">
-            <option value="qwen-image-3.0|0.18">千问 3.0 · ¥0.18/张 · 已验证可用</option>
-            <option value="qwen-image-3.0-pro|0.25">千问 3.0 Pro · ¥0.25/张（1K 档）</option>
-            <option value="qwen-image-2.1-turbo|0.10">千问 2.1 Turbo · ¥0.10/张 · 最便宜</option>
-            <option value="wan2.7-image|0.20">万相 2.7 · ¥0.20/张 · 需先开通</option>
+          <label class="lbl">模型 ID <span style="color:#a9a7bd">（随便填，预设只是提示）</span></label>
+          <input type="text" id="model-b" list="preset-b" placeholder="qwen-image-3.0" autocomplete="off">
+          <datalist id="preset-b">
+            <option value="qwen-image-3.0">千问 3.0 · ¥0.18</option>
+            <option value="qwen-image-3.0-pro">千问 3.0 Pro · ¥0.25</option>
+            <option value="qwen-image-2.1-turbo">千问 2.1 Turbo · ¥0.10</option>
+            <option value="qwen-image-2.1-pro">千问 2.1 Pro · ¥0.25</option>
+            <option value="wan2.7-image">万相 2.7 · ¥0.20</option>
+            <option value="wan2.7-image-pro">万相 2.7 Pro · ¥0.20</option>
+            <option value="wan2.5-t2i-preview">万相 2.5 · ¥0.20</option>
+          </datalist>
+        </div>
+        <div class="field" style="margin:8px 0 0">
+          <label class="lbl">单价（元/张）</label>
+          <input type="text" id="price-b" inputmode="decimal" placeholder="0.18" autocomplete="off">
+        </div>
+        <div class="field" style="margin:8px 0 0">
+          <label class="lbl">接口格式 <span style="color:#a9a7bd">（自动＝按模型 ID 前缀判断）</span></label>
+          <select id="proto-b">
+            <option value="auto">自动</option>
+            <option value="qwen">千问格式（size 用像素）</option>
+            <option value="wan">万相格式（size 用 2K 档）</option>
           </select>
         </div>
       </div>
@@ -529,17 +552,22 @@ const DIMS = [
   {k:'hand',  label:'手部结构'}
 ];
 
-const MODEL_NAMES = {
-  'doubao-seedream-4-5-251128':'Seedream 4.5',
-  'doubao-seedream-5-5-261028':'Seedream 5.5',
-  'doubao-seedream-5-0-flash':'Seedream 5.0 Flash',
-  'wan2.7-image':'万相 2.7',
-  'wan2.7-image-pro':'万相 2.7 Pro',
-  'qwen-image-3.0':'千问 3.0',
-  'qwen-image-3.0-pro':'千问 3.0 Pro',
-  'qwen-image-2.1-turbo':'千问 2.1 Turbo'
+/* 预设只是「常见模型 + 参考单价」，不是白名单：模型 ID 框可以填任何值 */
+const PRESETS = {
+  'doubao-seedream-5-5-261028':{name:'Seedream 5.5', price:0.23},
+  'doubao-seedream-5-0-flash':{name:'Seedream 5.0 Flash', price:0.12},
+  'doubao-seedream-5-0-pro-260628':{name:'Seedream 5.0 Pro', price:0.30},
+  'doubao-seedream-4-5-251128':{name:'Seedream 4.5（已下线）', price:0.25},
+  'doubao-seedream-4-0-250828':{name:'Seedream 4.0', price:0.20},
+  'qwen-image-3.0':{name:'千问 3.0', price:0.18},
+  'qwen-image-3.0-pro':{name:'千问 3.0 Pro', price:0.25},
+  'qwen-image-2.1-pro':{name:'千问 2.1 Pro', price:0.25},
+  'qwen-image-2.1-turbo':{name:'千问 2.1 Turbo', price:0.10},
+  'wan2.7-image':{name:'万相 2.7', price:0.20},
+  'wan2.7-image-pro':{name:'万相 2.7 Pro', price:0.20},
+  'wan2.5-t2i-preview':{name:'万相 2.5', price:0.20}
 };
-const shortName = id => MODEL_NAMES[id] || id;
+const shortName = id => (PRESETS[id] && PRESETS[id].name) || id;
 
 const REF_PROMPT = '参考这张人像照片，转成卡通插画：保留人物的面部特征、五官比例和发型识别度，Q版头身比，日系动画风格，粗描边，纯色浅色背景，全身居中构图，柔和均匀光线，画面内不出现文字';
 
@@ -562,6 +590,7 @@ const els = {
   prompt:$('prompt'), neg:$('neg'), ratio:$('ratio'), rounds:$('rounds'),
   keyArk:$('key-ark'), keyDs:$('key-ds'), proxy:$('proxy'),
   modelA:$('model-a'), modelB:$('model-b'),
+  priceA:$('price-a'), priceB:$('price-b'), protoB:$('proto-b'),
   run:$('btn-run'), cost:$('txt-cost'), list:$('list'), empty:$('empty'),
   roundsTxt:$('txt-rounds'), spend:$('txt-spend'), modeTip:$('mode-tip'),
   lightbox:$('lightbox'), lbImg:$('lb-img'), lbCap:$('lb-cap'),
@@ -690,13 +719,30 @@ async function acceptFile(file) {
 /* =========================================================
    两个通道（同一段提示词 + 同一张参考图）
    ========================================================= */
-function pickModel(sel) {
-  const v = sel.value.split('|');
-  return {id:v[0], price:parseFloat(v[1])};
+function readChan(side) {
+  const idEl = side === 'a' ? els.modelA : els.modelB;
+  const pEl  = side === 'a' ? els.priceA : els.priceB;
+  const id = (idEl.value || '').trim();
+  const preset = PRESETS[id];
+  let price = parseFloat(pEl.value);
+  if (!isFinite(price) || price < 0) price = preset ? preset.price : 0;
+  return {id: id, price: price};
+}
+
+function bindModelField(side) {
+  const idEl = side === 'a' ? els.modelA : els.modelB;
+  const pEl  = side === 'a' ? els.priceA : els.priceB;
+  idEl.addEventListener('input', () => {
+    const preset = PRESETS[idEl.value.trim()];
+    if (preset) pEl.value = String(preset.price);
+    updateCost(); saveLocal();
+  });
+  pEl.addEventListener('input', () => { updateCost(); saveLocal(); });
+  if (side === 'b') els.protoB.addEventListener('change', saveLocal);
 }
 
 async function callArk(prompt) {
-  const m = pickModel(els.modelA);
+  const m = readChan('a');
   const body = {
     model: m.id,
     prompt: prompt,
@@ -718,9 +764,10 @@ async function callArk(prompt) {
 }
 
 async function callWan(prompt) {
-  const m = pickModel(els.modelB);
+  const m = readChan('b');
   const headers = {'Content-Type':'application/json', 'Authorization':'Bearer ' + state.dsKey};
-  const isQwen = m.id.indexOf('qwen-image') === 0;
+  const proto = els.protoB.value;
+  const isQwen = proto === 'qwen' || (proto === 'auto' && m.id.indexOf('qwen-image') === 0);
 
   const content = [];
   if (state.ref.dataUrl) content.push({image: state.ref.dataUrl});
@@ -821,8 +868,8 @@ function makeRound(no, prompt, hasRef) {
   };
 
   const cmp = box.querySelector('.cmp');
-  const pa = makePanel('a', '豆包 Seedream', shortName(pickModel(els.modelA).id));
-  const pb = makePanel('b', '通义万相', shortName(pickModel(els.modelB).id));
+  const pa = makePanel('a', '火山方舟', shortName(readChan('a').id));
+  const pb = makePanel('b', '阿里云百炼', shortName(readChan('b').id));
   cmp.appendChild(pa);
   cmp.appendChild(pb);
 
@@ -830,7 +877,7 @@ function makeRound(no, prompt, hasRef) {
   return {
     el:box, pa, pb, prompt, hasRef,
     scores:{a:{}, b:{}},
-    meta:{a:pickModel(els.modelA), b:pickModel(els.modelB)}
+    meta:{a:readChan('a'), b:readChan('b')}
   };
 }
 
@@ -967,8 +1014,8 @@ function updateRoundCount() {
 }
 
 function updateCost() {
-  const a = pickModel(els.modelA).price;
-  const b = pickModel(els.modelB).price;
+  const a = readChan('a').price;
+  const b = readChan('b').price;
   els.cost.textContent = '¥' + (a + b).toFixed(2) + ' / 轮';
 }
 
@@ -977,8 +1024,8 @@ function updateCost() {
    ========================================================= */
 function summarize() {
   if (!state.records.length) return '还没有可汇总的对比记录。';
-  const nameA = '豆包 ' + shortName(pickModel(els.modelA).id);
-  const nameB = shortName(pickModel(els.modelB).id);
+  const nameA = shortName(readChan('a').id);
+  const nameB = shortName(readChan('b').id);
 
   const lines = [];
   lines.push('# 双模型人像卡通化对比小结');
@@ -1008,7 +1055,7 @@ function summarize() {
 
   const mean = arr => arr.length ? (arr.reduce((s, v) => s + v, 0) / arr.length) : 0;
   lines.push('## 维度均分');
-  lines.push('| 维度 | 豆包 | 万相 |');
+  lines.push('| 维度 | ' + nameA + ' | ' + nameB + ' |');
   lines.push('| --- | --- | --- |');
   let sumA = 0, sumB = 0, cntA = 0, cntB = 0;
   DIMS.forEach(d => {
@@ -1086,6 +1133,9 @@ function loadLocal() {
     if (s.neg) els.neg.value = s.neg;
     if (s.modelA) els.modelA.value = s.modelA;
     if (s.modelB) els.modelB.value = s.modelB;
+    if (s.priceA !== undefined) els.priceA.value = s.priceA;
+    if (s.priceB !== undefined) els.priceB.value = s.priceB;
+    if (s.protoB) els.protoB.value = s.protoB;
   } catch (e) {}
 }
 
@@ -1094,7 +1144,9 @@ function saveLocal() {
     localStorage.setItem('cmp-studio', JSON.stringify({
       arkKey: state.arkKey, dsKey: state.dsKey, proxy: state.proxy,
       ratioIdx: state.ratioIdx, neg: els.neg.value,
-      modelA: els.modelA.value, modelB: els.modelB.value
+      modelA: els.modelA.value, modelB: els.modelB.value,
+      priceA: els.priceA.value, priceB: els.priceB.value,
+      protoB: els.protoB.value
     }));
   } catch (e) {}
 }
@@ -1126,6 +1178,11 @@ function boot() {
   els.keyArk.value = state.arkKey;
   els.keyDs.value = state.dsKey;
   els.proxy.value = state.proxy;
+
+  if (!els.modelA.value.trim()) els.modelA.value = 'doubao-seedream-5-5-261028';
+  if (!els.modelB.value.trim()) els.modelB.value = 'qwen-image-3.0';
+  if (!els.priceA.value.trim()) els.priceA.value = String(PRESETS[els.modelA.value] ? PRESETS[els.modelA.value].price : 0);
+  if (!els.priceB.value.trim()) els.priceB.value = String(PRESETS[els.modelB.value] ? PRESETS[els.modelB.value].price : 0);
 
   updateCost();
   updateRoundCount();
@@ -1162,8 +1219,8 @@ function boot() {
   $('btn-proxy-check').onclick = () => { state.proxy = els.proxy.value.trim(); saveLocal(); checkProxy(); };
   els.ratio.addEventListener('change', () => { state.ratioIdx = parseInt(els.ratio.value, 10) || 0; saveLocal(); });
   els.neg.addEventListener('input', saveLocal);
-  els.modelA.addEventListener('change', () => { updateCost(); saveLocal(); });
-  els.modelB.addEventListener('change', () => { updateCost(); saveLocal(); });
+  bindModelField('a');
+  bindModelField('b');
 
   $('flags').querySelectorAll('.chip').forEach(b => {
     b.onclick = () => {
