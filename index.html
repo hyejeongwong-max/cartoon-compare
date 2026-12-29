@@ -1131,8 +1131,9 @@ function loadLocal() {
     if (s.proxy) state.proxy = s.proxy;
     if (s.ratioIdx !== undefined) state.ratioIdx = s.ratioIdx;
     if (s.neg) els.neg.value = s.neg;
-    if (s.modelA) els.modelA.value = s.modelA;
-    if (s.modelB) els.modelB.value = s.modelB;
+    const cleanId = v => String(v || '').split('|')[0].trim();
+    if (s.modelA) els.modelA.value = cleanId(s.modelA);
+    if (s.modelB) els.modelB.value = cleanId(s.modelB);
     if (s.priceA !== undefined) els.priceA.value = s.priceA;
     if (s.priceB !== undefined) els.priceB.value = s.priceB;
     if (s.protoB) els.protoB.value = s.protoB;
